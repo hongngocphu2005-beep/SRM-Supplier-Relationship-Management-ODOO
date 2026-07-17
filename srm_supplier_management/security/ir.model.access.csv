@@ -1,0 +1,13 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_srm_supplier_category_user,srm.supplier.category.user,model_srm_supplier_category,group_srm_user,1,0,0,0
+access_srm_supplier_category_manager,srm.supplier.category.manager,model_srm_supplier_category,group_srm_manager,1,1,1,1
+access_srm_supplier_user,srm.supplier.user,model_srm_supplier,group_srm_user,1,1,1,0
+access_srm_supplier_manager,srm.supplier.manager,model_srm_supplier,group_srm_manager,1,1,1,1
+access_srm_evaluation_user,srm.evaluation.user,model_srm_evaluation,group_srm_user,1,1,1,0
+access_srm_evaluation_manager,srm.evaluation.manager,model_srm_evaluation,group_srm_manager,1,1,1,1
+access_srm_contract_user,srm.contract.user,model_srm_contract,group_srm_user,1,1,1,0
+access_srm_contract_manager,srm.contract.manager,model_srm_contract,group_srm_manager,1,1,1,1
+access_srm_document_user,srm.document.user,model_srm_document,group_srm_user,1,1,1,0
+access_srm_document_manager,srm.document.manager,model_srm_document,group_srm_manager,1,1,1,1
+access_srm_risk_user,srm.risk.user,model_srm_risk,group_srm_user,1,1,1,0
+access_srm_risk_manager,srm.risk.manager,model_srm_risk,group_srm_manager,1,1,1,1

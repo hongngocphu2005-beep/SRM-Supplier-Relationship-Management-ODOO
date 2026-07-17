@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_srm_contract_list" model="ir.ui.view">
+        <field name="name">srm.contract.list</field>
+        <field name="model">srm.contract</field>
+        <field name="arch" type="xml">
+            <list string="Contracts" decoration-danger="state == 'expired'" decoration-warning="state == 'expiring'">
+                <field name="reference"/>
+                <field name="name"/>
+                <field name="supplier_id"/>
+                <field name="contract_type"/>
+                <field name="start_date"/>
+                <field name="end_date"/>
+                <field name="value" widget="monetary" sum="Total"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'active'"
+                       decoration-warning="state == 'expiring'"
+                       decoration-danger="state in ('expired','terminated')"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_srm_contract_form" model="ir.ui.view">
+        <field name="name">srm.contract.form</field>
+        <field name="model">srm.contract</field>
+        <field name="arch" type="xml">
+            <form string="Supplier Contract">
+                <header>
+                    <button name="action_activate" string="Activate" type="object" class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_renew" string="Renew" type="object" class="btn-primary"
+                            invisible="state not in ('expiring','expired')"/>
+                    <button name="action_terminate" string="Terminate" type="object"
+                            invisible="state not in ('active','expiring')"
+                            groups="srm_supplier_management.group_srm_manager"/>
+                    <button name="action_reset_to_draft" string="Reset to Draft" type="object"
+                            invisible="state == 'draft'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,active,expired"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Expiring Soon" bg_color="text-bg-warning" invisible="state != 'expiring'"/>
+                    <widget name="web_ribbon" title="Expired" bg_color="text-bg-danger" invisible="state != 'expired'"/>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="Contract Title"/></h1>
+                        <h3><field name="reference" readonly="1"/></h3>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="supplier_id"/>
+                            <field name="contract_type"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group>
+                            <field name="start_date"/>
+                            <field name="end_date"/>
+                            <field name="days_to_expiry"/>
+                            <field name="renewal_alert_days"/>
+                            <field name="auto_renew"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="value" widget="monetary"/>
+                        <field name="currency_id" invisible="1"/>
+                    </group>
+                    <field name="description" placeholder="Contract description / scope..."/>
+                    <field name="attachment_ids" widget="many2many_binary" string="Attachments"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_srm_contract_search" model="ir.ui.view">
+        <field name="name">srm.contract.search</field>
+        <field name="model">srm.contract</field>
+        <field name="arch" type="xml">
+            <search string="Search Contracts">
+                <field name="reference"/>
+                <field name="name"/>
+                <field name="supplier_id"/>
+                <filter string="Active" name="filter_active" domain="[('state','=','active')]"/>
+                <filter string="Expiring Soon" name="filter_expiring" domain="[('state','=','expiring')]"/>
+                <filter string="Expired" name="filter_expired" domain="[('state','=','expired')]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Supplier" name="groupby_supplier" context="{'group_by':'supplier_id'}"/>
+                    <filter string="Type" name="groupby_type" context="{'group_by':'contract_type'}"/>
+                    <filter string="Status" name="groupby_state" context="{'group_by':'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_srm_contract" model="ir.actions.act_window">
+        <field name="name">Contracts</field>
+        <field name="res_model">srm.contract</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_srm_contract_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smart_action">Create a new supplier contract</p>
+        </field>
+    </record>
+
+</odoo>

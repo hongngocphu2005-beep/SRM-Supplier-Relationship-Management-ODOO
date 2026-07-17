@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_srm_evaluation_list" model="ir.ui.view">
+        <field name="name">srm.evaluation.list</field>
+        <field name="model">srm.evaluation</field>
+        <field name="arch" type="xml">
+            <list string="Evaluations" decoration-muted="state == 'rejected'">
+                <field name="supplier_id"/>
+                <field name="date"/>
+                <field name="evaluator_id"/>
+                <field name="total_score" widget="progressbar" options="{'max_value': 10}"/>
+                <field name="grade" widget="badge"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'validated'"
+                       decoration-warning="state in ('draft','submitted')"
+                       decoration-danger="state == 'rejected'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_srm_evaluation_form" model="ir.ui.view">
+        <field name="name">srm.evaluation.form</field>
+        <field name="model">srm.evaluation</field>
+        <field name="arch" type="xml">
+            <form string="Supplier Evaluation">
+                <header>
+                    <button name="action_submit" string="Submit" type="object" class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_validate" string="Validate" type="object" class="btn-primary"
+                            invisible="state != 'submitted'"
+                            groups="srm_supplier_management.group_srm_manager"/>
+                    <button name="action_reject" string="Reject" type="object"
+                            invisible="state != 'submitted'"
+                            groups="srm_supplier_management.group_srm_manager"/>
+                    <button name="action_reset_to_draft" string="Reset to Draft" type="object"
+                            invisible="state == 'draft'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,validated"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="display_name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="supplier_id"/>
+                            <field name="evaluator_id"/>
+                            <field name="date"/>
+                        </group>
+                        <group>
+                            <field name="period_from"/>
+                            <field name="period_to"/>
+                        </group>
+                    </group>
+                    <group string="Scorecard (0-10)">
+                        <group>
+                            <field name="quality_score"/>
+                            <field name="delivery_score"/>
+                            <field name="price_score"/>
+                            <field name="service_score"/>
+                            <field name="communication_score"/>
+                        </group>
+                        <group>
+                            <field name="quality_weight"/>
+                            <field name="delivery_weight"/>
+                            <field name="price_weight"/>
+                            <field name="service_weight"/>
+                            <field name="communication_weight"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="total_score" widget="progressbar" options="{'max_value': 10}"/>
+                        <field name="grade" widget="badge"/>
+                    </group>
+                    <field name="comments" placeholder="Comments..."/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_srm_evaluation_search" model="ir.ui.view">
+        <field name="name">srm.evaluation.search</field>
+        <field name="model">srm.evaluation</field>
+        <field name="arch" type="xml">
+            <search string="Search Evaluations">
+                <field name="supplier_id"/>
+                <field name="evaluator_id"/>
+                <filter string="Validated" name="filter_validated" domain="[('state','=','validated')]"/>
+                <filter string="Draft" name="filter_draft" domain="[('state','=','draft')]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Supplier" name="groupby_supplier" context="{'group_by':'supplier_id'}"/>
+                    <filter string="Grade" name="groupby_grade" context="{'group_by':'grade'}"/>
+                    <filter string="Status" name="groupby_state" context="{'group_by':'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_srm_evaluation_pivot" model="ir.ui.view">
+        <field name="name">srm.evaluation.pivot</field>
+        <field name="model">srm.evaluation</field>
+        <field name="arch" type="xml">
+            <pivot string="Evaluation Analysis">
+                <field name="supplier_id" type="row"/>
+                <field name="date" interval="month" type="col"/>
+                <field name="total_score" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_srm_evaluation_graph" model="ir.ui.view">
+        <field name="name">srm.evaluation.graph</field>
+        <field name="model">srm.evaluation</field>
+        <field name="arch" type="xml">
+            <graph string="Evaluation Analysis" type="line">
+                <field name="date" interval="month"/>
+                <field name="total_score" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_srm_evaluation" model="ir.actions.act_window">
+        <field name="name">Evaluations</field>
+        <field name="res_model">srm.evaluation</field>
+        <field name="view_mode">list,form,pivot,graph</field>
+        <field name="search_view_id" ref="view_srm_evaluation_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smart_action">Create a new supplier evaluation</p>
+        </field>
+    </record>
+
+</odoo>

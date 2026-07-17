@@ -1,0 +1,266 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_srm_supplier_list" model="ir.ui.view">
+        <field name="name">srm.supplier.list</field>
+        <field name="model">srm.supplier</field>
+        <field name="arch" type="xml">
+            <list string="Suppliers" decoration-muted="state == 'blacklisted'"
+                  decoration-danger="risk_level in ('high','critical')"
+                  decoration-success="state == 'approved'">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="category_id"/>
+                <field name="user_id"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'approved'"
+                       decoration-warning="state in ('draft','qualification')"
+                       decoration-danger="state in ('suspended','blacklisted')"/>
+                <field name="overall_score" widget="progressbar" avg="Avg Score" options="{'max_value': 10}"/>
+                <field name="grade" widget="badge"/>
+                <field name="risk_level" widget="badge"
+                       decoration-success="risk_level == 'low'"
+                       decoration-warning="risk_level == 'medium'"
+                       decoration-danger="risk_level in ('high','critical')"/>
+                <field name="total_purchase_amount" sum="Total" widget="monetary"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_srm_supplier_kanban" model="ir.ui.view">
+        <field name="name">srm.supplier.kanban</field>
+        <field name="model">srm.supplier</field>
+        <field name="arch" type="xml">
+            <kanban class="o_kanban_mobile" default_group_by="state" records_draggable="false">
+                <field name="name"/>
+                <field name="state"/>
+                <field name="overall_score"/>
+                <field name="grade"/>
+                <field name="risk_level"/>
+                <field name="category_id"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="oe_kanban_global_click p-2">
+                            <strong><field name="name"/></strong>
+                            <div class="text-muted"><field name="category_id"/></div>
+                            <div class="mt-1">
+                                <span class="badge rounded-pill text-bg-info">Score: <field name="overall_score"/></span>
+                                <span t-attf-class="badge rounded-pill text-bg-{{record.risk_level.raw_value == 'low' and 'success' or record.risk_level.raw_value == 'medium' and 'warning' or 'danger'}}">
+                                    Risk: <field name="risk_level"/>
+                                </span>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_srm_supplier_form" model="ir.ui.view">
+        <field name="name">srm.supplier.form</field>
+        <field name="model">srm.supplier</field>
+        <field name="arch" type="xml">
+            <form string="Supplier">
+                <header>
+                    <button name="action_start_qualification" string="Start Qualification" type="object"
+                            class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_qualify" string="Mark Qualified" type="object"
+                            class="btn-primary" invisible="state != 'qualification'"/>
+                    <button name="action_approve" string="Approve" type="object"
+                            class="btn-primary" invisible="state != 'qualified'"
+                            groups="srm_supplier_management.group_srm_manager"/>
+                    <button name="action_suspend" string="Suspend" type="object"
+                            invisible="state not in ('approved','qualified')"
+                            groups="srm_supplier_management.group_srm_manager"/>
+                    <button name="action_blacklist" string="Blacklist" type="object"
+                            invisible="state == 'blacklisted'"
+                            groups="srm_supplier_management.group_srm_manager"/>
+                    <button name="action_reset_to_draft" string="Reset to Draft" type="object"
+                            invisible="state == 'draft'"
+                            groups="srm_supplier_management.group_srm_manager"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,qualification,qualified,approved"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button class="oe_stat_button" type="object" name="action_view_evaluations" icon="fa-star">
+                            <field name="evaluation_count" widget="statinfo" string="Evaluations"/>
+                        </button>
+                        <button class="oe_stat_button" type="object" name="action_view_contracts" icon="fa-file-text-o">
+                            <field name="contract_count" widget="statinfo" string="Contracts"/>
+                        </button>
+                        <button class="oe_stat_button" type="object" name="action_view_documents" icon="fa-folder-open">
+                            <field name="document_count" widget="statinfo" string="Documents"/>
+                        </button>
+                        <button class="oe_stat_button" type="object" name="action_view_risks" icon="fa-exclamation-triangle">
+                            <field name="risk_count" widget="statinfo" string="Risks"/>
+                        </button>
+                        <button class="oe_stat_button" type="object" name="action_view_purchase_orders" icon="fa-shopping-cart">
+                            <field name="purchase_order_count" widget="statinfo" string="Purchase Orders"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Blacklisted" bg_color="text-bg-danger" invisible="state != 'blacklisted'"/>
+                    <widget name="web_ribbon" title="Suspended" bg_color="text-bg-warning" invisible="state != 'suspended'"/>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                        <h3><field name="code" readonly="1"/></h3>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="partner_id" options="{'no_create': True}"/>
+                            <field name="category_id"/>
+                            <field name="tag_ids" widget="many2many_tags"/>
+                            <field name="user_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group>
+                            <field name="email" widget="email"/>
+                            <field name="phone"/>
+                            <field name="website" widget="url"/>
+                            <field name="vat"/>
+                            <field name="country_id"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Scorecard">
+                            <field name="overall_score" widget="progressbar" options="{'max_value': 10}"/>
+                            <field name="grade" widget="badge"/>
+                            <field name="quality_score" widget="progressbar" options="{'max_value': 10}"/>
+                            <field name="delivery_score" widget="progressbar" options="{'max_value': 10}"/>
+                            <field name="price_score" widget="progressbar" options="{'max_value': 10}"/>
+                            <field name="service_score" widget="progressbar" options="{'max_value': 10}"/>
+                        </group>
+                        <group string="Risk &amp; KPIs">
+                            <field name="risk_level" widget="badge"
+                                   decoration-success="risk_level == 'low'"
+                                   decoration-warning="risk_level == 'medium'"
+                                   decoration-danger="risk_level in ('high','critical')"/>
+                            <field name="purchase_order_count"/>
+                            <field name="total_purchase_amount" widget="monetary"/>
+                            <field name="on_time_delivery_rate" widget="percentage"/>
+                            <field name="last_order_date"/>
+                        </group>
+                    </group>
+                    <group string="Onboarding &amp; Approval">
+                        <group>
+                            <field name="onboarding_date"/>
+                            <field name="payment_term_id"/>
+                        </group>
+                        <group>
+                            <field name="approval_date" readonly="1"/>
+                            <field name="approved_by" readonly="1"/>
+                        </group>
+                    </group>
+                    <field name="suspend_reason" placeholder="Reason for suspension..."
+                           invisible="state != 'suspended'"/>
+                    <notebook>
+                        <page string="Evaluations">
+                            <field name="evaluation_ids">
+                                <list editable="bottom">
+                                    <field name="date"/>
+                                    <field name="evaluator_id"/>
+                                    <field name="quality_score"/>
+                                    <field name="delivery_score"/>
+                                    <field name="price_score"/>
+                                    <field name="service_score"/>
+                                    <field name="communication_score"/>
+                                    <field name="total_score"/>
+                                    <field name="grade"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Contracts">
+                            <field name="contract_ids">
+                                <list editable="bottom">
+                                    <field name="reference"/>
+                                    <field name="name"/>
+                                    <field name="contract_type"/>
+                                    <field name="start_date"/>
+                                    <field name="end_date"/>
+                                    <field name="value" widget="monetary"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Documents">
+                            <field name="document_ids">
+                                <list editable="bottom">
+                                    <field name="name"/>
+                                    <field name="document_type"/>
+                                    <field name="issue_date"/>
+                                    <field name="expiry_date"/>
+                                    <field name="state" widget="badge"
+                                           decoration-success="state == 'valid'"
+                                           decoration-warning="state == 'expiring_soon'"
+                                           decoration-danger="state == 'expired'"/>
+                                    <field name="file" widget="binary" filename="file_name"/>
+                                    <field name="file_name" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Risk Assessments">
+                            <field name="risk_ids">
+                                <list editable="bottom">
+                                    <field name="date"/>
+                                    <field name="risk_type"/>
+                                    <field name="probability"/>
+                                    <field name="impact"/>
+                                    <field name="risk_level" widget="badge"/>
+                                    <field name="responsible_id"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes">
+                            <field name="notes"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_srm_supplier_search" model="ir.ui.view">
+        <field name="name">srm.supplier.search</field>
+        <field name="model">srm.supplier</field>
+        <field name="arch" type="xml">
+            <search string="Search Suppliers">
+                <field name="name"/>
+                <field name="code"/>
+                <field name="category_id"/>
+                <field name="user_id"/>
+                <filter string="Approved" name="filter_approved" domain="[('state','=','approved')]"/>
+                <filter string="Under Qualification" name="filter_qualification" domain="[('state','=','qualification')]"/>
+                <filter string="Suspended" name="filter_suspended" domain="[('state','=','suspended')]"/>
+                <filter string="Blacklisted" name="filter_blacklisted" domain="[('state','=','blacklisted')]"/>
+                <separator/>
+                <filter string="High/Critical Risk" name="filter_high_risk" domain="[('risk_level','in',('high','critical'))]"/>
+                <separator/>
+                <filter string="My Suppliers" name="filter_my" domain="[('user_id','=',uid)]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Status" name="groupby_state" context="{'group_by':'state'}"/>
+                    <filter string="Category" name="groupby_category" context="{'group_by':'category_id'}"/>
+                    <filter string="Risk Level" name="groupby_risk" context="{'group_by':'risk_level'}"/>
+                    <filter string="Account Manager" name="groupby_user" context="{'group_by':'user_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_srm_supplier" model="ir.actions.act_window">
+        <field name="name">Suppliers</field>
+        <field name="res_model">srm.supplier</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="search_view_id" ref="view_srm_supplier_search"/>
+        <field name="context">{'search_default_groupby_state': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smart_action">Create your first supplier record</p>
+            <p>Track qualification, scorecards, contracts, documents and risk for every supplier.</p>
+        </field>
+    </record>
+
+</odoo>
